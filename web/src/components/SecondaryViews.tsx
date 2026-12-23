@@ -20,9 +20,11 @@ function DiskCard({ title, disk }: { title: string; disk: DiskUsageSnapshot }) {
 
       {disk.available ? (
         <>
-          <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-zinc-900">
+          <div className="mt-4 h-1 w-full overflow-hidden rounded-full bg-zinc-900">
             <div
-              className={`h-full rounded-full transition-all ${disk.usedPercent >= 85 ? 'bg-red-600' : 'bg-zinc-200'}`}
+              className={`h-full rounded-full transition-all ${
+                disk.usedPercent > 90 ? 'bg-red-500' : disk.usedPercent >= 85 ? 'bg-amber-500' : 'bg-zinc-400'
+              }`}
               style={{ width: `${Math.min(100, Math.max(0, disk.usedPercent))}%` }}
             />
           </div>

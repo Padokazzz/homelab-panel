@@ -18,6 +18,12 @@ export function formatPercent(value: number): string {
   return `${value.toFixed(1).replace('.', ',')}%`;
 }
 
+export function getLoadLevel(percent: number): 'normal' | 'warning' | 'critical' {
+  if (percent > 90) return 'critical';
+  if (percent >= 70) return 'warning';
+  return 'normal';
+}
+
 export function formatUptime(seconds: number | null | undefined): string {
   if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return '—';
   const total = Math.floor(seconds);

@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError, api } from '../lib/api';
 import type { AuthUserDto } from '../types';
-import { IconShield } from './Icons';
 
 interface LoginViewProps {
   onSuccess: (user: AuthUserDto) => void;
@@ -33,12 +32,10 @@ export function LoginView({ onSuccess }: LoginViewProps) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#070709] px-4 py-12">
+    <div className="flex min-h-screen items-center justify-center bg-[#0a0a0b] px-4 py-12">
       <div className="w-full max-w-sm rounded-2xl border border-zinc-800/80 bg-[#0d0e12] p-8 shadow-2xl">
         <div className="mb-8 flex flex-col items-center text-center">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-red-900/50 bg-red-950/30 text-red-500">
-            <IconShield className="h-6 w-6" />
-          </div>
+          <img src="/logo-512.png" alt="Logo do Homelab Panel" className="mb-4 h-[72px] w-[72px] rounded-2xl" />
           <h1 className="text-xl font-semibold tracking-tight text-zinc-100">Homelab Panel</h1>
           <p className="mt-1.5 text-sm text-zinc-500">Acesso restrito pela rede privada</p>
         </div>
@@ -55,7 +52,7 @@ export function LoginView({ onSuccess }: LoginViewProps) {
               required
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="w-full rounded-lg border border-zinc-800 bg-[#070709] px-3.5 py-2.5 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-red-700"
+              className="w-full rounded-lg border border-zinc-800 bg-[#0a0a0b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-red-700"
             />
           </div>
 
@@ -72,7 +69,7 @@ export function LoginView({ onSuccess }: LoginViewProps) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full rounded-lg border border-zinc-800 bg-[#070709] px-3.5 py-2.5 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-red-700"
+              className="w-full rounded-lg border border-zinc-800 bg-[#0a0a0b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-red-700"
             />
           </div>
 

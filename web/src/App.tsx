@@ -7,6 +7,7 @@ import {
   formatPercent,
   formatRate,
   formatUptime,
+  getLoadLevel,
   translateAuditAction,
 } from './lib/format';
 import type {
@@ -28,7 +29,6 @@ import {
   IconNetwork,
   IconServer,
   IconSettings,
-  IconShield,
   IconTerminal,
 } from './components/Icons';
 import { LoginView } from './components/LoginView';
@@ -49,6 +49,38 @@ const NAV_ITEMS: { id: NavSection; label: string; icon: ComponentType<SVGProps<S
 
 const MAX_HISTORY_POINTS = 24;
 
+function MetricSkeleton({ className = 'h-7 w-16' }: { className?: string }) {
+  return <span aria-hidden="true" className={`inline-block animate-pulse rounded bg-zinc-800/80 ${className}`} />;
+}
+
+function PercentValue({ value }: { value: number }) {
+  const formatted = formatPercent(value);
+  return (
+    <>
+      {formatted.slice(0, -1)}
+      <span className="text-sm font-medium text-zinc-400">%</span>
+    </>
+  );
+}
+
+function ServiceSkeleton() {
+  return (
+    <div aria-hidden="true" className="rounded-xl border border-zinc-800/80 bg-[#0d0e12] p-5">
+      <div className="flex items-center gap-3">
+        <MetricSkeleton className="h-9 w-9" />
+        <div className="space-y-2">
+          <MetricSkeleton className="h-4 w-28" />
+          <MetricSkeleton className="h-3 w-20" />
+        </div>
+      </div>
+      <div className="mt-6 space-y-3">
+        <MetricSkeleton className="h-1 w-full" />
+        <MetricSkeleton className="h-1 w-full" />
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [authChecked, setAuthChecked] = useState(false);
   const [user, setUser] = useState<AuthUserDto | null>(null);
@@ -59,6 +91,7 @@ export default function App() {
   const [audit, setAudit] = useState<AuditLogDto[]>([]);
   const [cpuHistory, setCpuHistory] = useState<number[]>([]);
   const [memHistory, setMemHistory] = useState<number[]>([]);
+  const [networkHistory, setNetworkHistory] = useState<number[]>([]);
   const [streamStatus, setStreamStatus] = useState<'connecting' | 'live' | 'reconnecting'>('connecting');
 
   const [logService, setLogService] = useState('uptime-kuma');
@@ -124,6 +157,10 @@ export default function App() {
         setServices(snapshot.services);
         setCpuHistory((prev) => [...prev.slice(-(MAX_HISTORY_POINTS - 1)), snapshot.system.cpuPercent]);
         setMemHistory((prev) => [...prev.slice(-(MAX_HISTORY_POINTS - 1)), snapshot.system.memoryUsedPercent]);
+        setNetworkHistory((prev) => [
+          ...prev.slice(-(MAX_HISTORY_POINTS - 1)),
+          snapshot.system.networkRxBytesPerSec + snapshot.system.networkTxBytesPerSec,
+        ]);
         setStreamStatus('live');
       } catch {
         // ignora evento malformado
@@ -161,6 +198,7 @@ export default function App() {
     setAudit([]);
     setCpuHistory([]);
     setMemHistory([]);
+    setNetworkHistory([]);
   }, []);
 
   const handleConfirmAction = useCallback(async () => {
@@ -201,7 +239,7 @@ export default function App() {
 
   if (!authChecked) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#070709] text-sm text-zinc-500">
+      <div className="flex min-h-screen items-center justify-center bg-[#0a0a0b] text-sm text-zinc-500">
         Carregando painel…
       </div>
     );
@@ -221,14 +259,12 @@ export default function App() {
   const allHealthy = services.length > 0 && runningCount === services.length;
 
   return (
-    <div className="min-h-screen bg-[#070709] text-zinc-100">
+    <div className="min-h-screen bg-[#0a0a0b] text-zinc-100">
       {/* Barra superior */}
-      <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-[#070709]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-[#0a0a0b]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-900/50 bg-red-950/30 text-red-500">
-              <IconShield className="h-4 w-4" />
-            </div>
+            <img src="/logo-512.png" alt="" className="h-9 w-9 rounded-lg" />
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-sm font-semibold tracking-tight text-zinc-100">Homelab Panel</h1>
@@ -240,7 +276,11 @@ export default function App() {
               </div>
               <p className="text-[11px] text-zinc-500">
                 Positivo Smash · Debian 13 ·{' '}
-                <span className={streamStatus === 'live' ? 'text-emerald-400' : 'text-amber-400'}>
+                <span
+                  role="status"
+                  className={`inline-flex items-center gap-1.5 ${streamStatus === 'live' ? 'text-emerald-400' : 'text-amber-400'}`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${streamStatus === 'live' ? 'animate-pulse bg-emerald-500' : 'bg-amber-500'}`} />
                   {streamStatus === 'live' ? 'Ao vivo' : streamStatus === 'connecting' ? 'Conectando…' : 'Reconectando…'}
                 </span>
               </p>
@@ -252,11 +292,13 @@ export default function App() {
               className={`hidden items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium sm:inline-flex ${
                 allHealthy
                   ? 'border-zinc-800 bg-zinc-950 text-zinc-200'
-                  : 'border-red-900/60 bg-red-950/30 text-red-300'
+                  : services.length === 0
+                    ? 'border-zinc-800 bg-zinc-950 text-zinc-400'
+                    : 'border-red-900/60 bg-red-950/30 text-red-300'
               }`}
             >
-              <span className={`h-1.5 w-1.5 rounded-full ${allHealthy ? 'bg-emerald-500' : 'bg-red-500'}`} />
-              {services.length > 0 ? `${runningCount}/${services.length} ativos` : 'Carregando…'}
+              <span className={`h-1.5 w-1.5 rounded-full ${services.length === 0 ? 'bg-zinc-500' : allHealthy ? 'bg-emerald-500' : 'bg-red-500'}`} />
+              {services.length > 0 ? `${runningCount}/${services.length} ativos` : system ? 'Sem serviços' : 'Carregando…'}
             </span>
 
             <button
@@ -314,71 +356,88 @@ export default function App() {
         {section === 'overview' && (
           <>
             {/* Cabeçalho de métricas */}
-            <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+            <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6" aria-busy={!system}>
               <div className="rounded-xl border border-zinc-800/80 bg-[#0d0e12] p-4">
-                <p className="text-[11px] uppercase tracking-wider text-zinc-500">CPU</p>
-                <p className="mt-1 tabular-nums text-xl font-semibold text-zinc-100">
-                  {system ? formatPercent(system.cpuPercent) : '—'}
+                <p className="text-[11px] uppercase tracking-wider text-zinc-400">CPU</p>
+                <p className="mt-1 tabular-nums text-2xl font-semibold text-zinc-100">
+                  {system ? <PercentValue value={system.cpuPercent} /> : <MetricSkeleton />}
                 </p>
                 <div className="mt-2">
-                  <Sparkline values={cpuHistory} max={100} accent="#dc2626" />
+                  <Sparkline
+                    values={cpuHistory}
+                    max={100}
+                    accent={
+                      getLoadLevel(system?.cpuPercent ?? 0) === 'critical'
+                        ? '#ef4444'
+                        : getLoadLevel(system?.cpuPercent ?? 0) === 'warning'
+                          ? '#f59e0b'
+                          : '#a1a1aa'
+                    }
+                  />
                 </div>
               </div>
 
               <div className="rounded-xl border border-zinc-800/80 bg-[#0d0e12] p-4">
-                <p className="text-[11px] uppercase tracking-wider text-zinc-500">Memória RAM</p>
-                <p className="mt-1 tabular-nums text-xl font-semibold text-zinc-100">
-                  {system ? formatPercent(system.memoryUsedPercent) : '—'}
+                <p className="text-[11px] uppercase tracking-wider text-zinc-400">Memória RAM</p>
+                <p className="mt-1 tabular-nums text-2xl font-semibold text-zinc-100">
+                  {system ? <PercentValue value={system.memoryUsedPercent} /> : <MetricSkeleton />}
                 </p>
-                <p className="mt-0.5 tabular-nums text-[11px] text-zinc-500">
-                  {system ? `${formatBytes(system.memoryUsedBytes)} / ${formatBytes(system.memoryTotalBytes)}` : '—'}
+                <p className="mt-0.5 tabular-nums text-[11px] text-zinc-400">
+                  {system ? `${formatBytes(system.memoryUsedBytes)} / ${formatBytes(system.memoryTotalBytes)}` : <MetricSkeleton className="h-3 w-24" />}
                 </p>
                 <div className="mt-1">
-                  <Sparkline values={memHistory} max={100} accent="#a1a1aa" />
+                  <Sparkline
+                    values={memHistory}
+                    max={100}
+                    accent={system && system.memoryUsedPercent > 90 ? '#ef4444' : system && system.memoryUsedPercent >= 85 ? '#f59e0b' : '#a1a1aa'}
+                  />
                 </div>
               </div>
 
               <div className="rounded-xl border border-zinc-800/80 bg-[#0d0e12] p-4">
-                <p className="text-[11px] uppercase tracking-wider text-zinc-500">Disco sistema</p>
-                <p className="mt-1 tabular-nums text-xl font-semibold text-zinc-100">
-                  {system?.systemDisk.available ? formatPercent(system.systemDisk.usedPercent) : '—'}
+                <p className="text-[11px] uppercase tracking-wider text-zinc-400">Disco sistema</p>
+                <p className="mt-1 tabular-nums text-2xl font-semibold text-zinc-100">
+                  {system ? system.systemDisk.available ? <PercentValue value={system.systemDisk.usedPercent} /> : '—' : <MetricSkeleton />}
                 </p>
-                <p className="mt-1 tabular-nums text-[11px] text-zinc-500">
+                <p className="mt-1 tabular-nums text-[11px] text-zinc-400">
                   {system?.systemDisk.available
                     ? `${formatBytes(system.systemDisk.freeBytes)} livres`
-                    : 'Indisponível'}
+                    : system ? 'Indisponível' : <MetricSkeleton className="h-3 w-20" />}
                 </p>
               </div>
 
               <div className="rounded-xl border border-zinc-800/80 bg-[#0d0e12] p-4">
-                <p className="text-[11px] uppercase tracking-wider text-zinc-500">HD externo</p>
-                <p className="mt-1 tabular-nums text-xl font-semibold text-zinc-100">
-                  {system?.externalDisk.available ? formatPercent(system.externalDisk.usedPercent) : '—'}
+                <p className="text-[11px] uppercase tracking-wider text-zinc-400">HD externo</p>
+                <p className="mt-1 tabular-nums text-2xl font-semibold text-zinc-100">
+                  {system ? system.externalDisk.available ? <PercentValue value={system.externalDisk.usedPercent} /> : '—' : <MetricSkeleton />}
                 </p>
-                <p className="mt-1 tabular-nums text-[11px] text-zinc-500">
+                <p className="mt-1 tabular-nums text-[11px] text-zinc-400">
                   {system?.externalDisk.available
                     ? `${formatBytes(system.externalDisk.freeBytes)} livres`
-                    : '/mnt/homelab'}
+                    : system ? '/mnt/homelab' : <MetricSkeleton className="h-3 w-24" />}
                 </p>
               </div>
 
               <div className="rounded-xl border border-zinc-800/80 bg-[#0d0e12] p-4">
-                <p className="text-[11px] uppercase tracking-wider text-zinc-500">Uptime</p>
-                <p className="mt-1 tabular-nums text-xl font-semibold text-zinc-100">
-                  {system ? formatUptime(system.uptimeSeconds) : '—'}
+                <p className="text-[11px] uppercase tracking-wider text-zinc-400">Uptime</p>
+                <p className="mt-1 tabular-nums text-2xl font-semibold text-zinc-100">
+                  {system ? formatUptime(system.uptimeSeconds) : <MetricSkeleton className="w-24" />}
                 </p>
-                <p className="mt-1 text-[11px] text-zinc-500">Sem reinicialização</p>
+                <p className="mt-1 text-[11px] text-zinc-400">Sem reinicialização</p>
               </div>
 
               <div className="rounded-xl border border-zinc-800/80 bg-[#0d0e12] p-4">
-                <p className="text-[11px] uppercase tracking-wider text-zinc-500">Rede</p>
+                <p className="text-[11px] uppercase tracking-wider text-zinc-400">Rede</p>
                 <p className="mt-1 tabular-nums text-sm font-semibold text-zinc-100">
-                  ↓ {system ? formatRate(system.networkRxBytesPerSec) : '—'}
+                  ↓ {system ? formatRate(system.networkRxBytesPerSec) : <MetricSkeleton className="inline-block h-4 w-16 align-middle" />}
                 </p>
                 <p className="mt-0.5 tabular-nums text-sm font-medium text-zinc-400">
-                  ↑ {system ? formatRate(system.networkTxBytesPerSec) : '—'}
+                  ↑ {system ? formatRate(system.networkTxBytesPerSec) : <MetricSkeleton className="inline-block h-4 w-16 align-middle" />}
                 </p>
-                <p className="mt-1 text-[11px] text-zinc-600">Via Tailscale</p>
+                <div className="mt-1">
+                  <Sparkline values={networkHistory} accent="#a1a1aa" />
+                </div>
+                <p className="mt-1 text-[11px] text-zinc-500">Via Tailscale</p>
               </div>
             </section>
 
@@ -391,14 +450,22 @@ export default function App() {
                 </span>
               </div>
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {services.map((service) => (
+                {services.length > 0 ? services.map((service) => (
                   <ServiceCard
                     key={service.name}
                     service={service}
                     onAction={(svc, action) => setPendingAction({ service: svc, action })}
                     onOpenLogs={handleOpenLogs}
                   />
-                ))}
+                )) : system ? (
+                  <p className="col-span-full rounded-xl border border-dashed border-zinc-800 bg-[#0d0e12] px-5 py-8 text-center text-sm text-zinc-400">
+                    Nenhum serviço foi informado pelo monitoramento.
+                  </p>
+                ) : (
+                  Array.from({ length: 3 }, (_, index) => (
+                    <ServiceSkeleton key={index} />
+                  ))
+                )}
               </div>
             </section>
 
@@ -511,14 +578,18 @@ export default function App() {
             </div>
 
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {filteredServices.map((service) => (
+              {filteredServices.length > 0 ? filteredServices.map((service) => (
                 <ServiceCard
                   key={service.name}
                   service={service}
                   onAction={(svc, action) => setPendingAction({ service: svc, action })}
                   onOpenLogs={handleOpenLogs}
                 />
-              ))}
+              )) : (
+                <p className="col-span-full rounded-xl border border-dashed border-zinc-800 bg-[#0d0e12] px-5 py-8 text-center text-sm text-zinc-400">
+                  {services.length === 0 ? 'Aguardando dados dos serviços…' : 'Nenhum serviço nesta categoria.'}
+                </p>
+              )}
             </div>
           </section>
         )}
