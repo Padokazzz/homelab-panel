@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a0a0b"/><stop offset="1" stop-color="#2a050a"/></linearGradient></defs>
+<rect width="1200" height="320" rx="24" fill="url(#g)"/>
+<circle cx="1050" cy="60" r="180" fill="#e01b2f" opacity="0.14"/>
+<text x="70" y="130" font-family="Georgia, serif" font-size="64" font-weight="700" fill="#ffffff">Homelab Panel</text>
+<text x="72" y="185" font-family="Verdana, sans-serif" font-size="26" fill="#dddddd">Um servidor improvável, cuidado com carinho.</text>
+<text x="72" y="235" font-family="Verdana, sans-serif" font-size="20" fill="#e01b2f">ASP.NET Core · React · Docker · CI/CD · Tailscale</text>
+<polyline points="760,250 830,210 890,235 960,165 1030,190 1110,120" fill="none" stroke="#2ee66b" stroke-width="5" stroke-linecap="round"/>
+</svg>
