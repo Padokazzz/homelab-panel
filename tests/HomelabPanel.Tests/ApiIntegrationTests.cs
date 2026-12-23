@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using HomelabPanel.Api.Models;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace HomelabPanel.Tests;
@@ -15,6 +14,10 @@ public sealed class ApiIntegrationTests : IClassFixture<MockApiFactory>
     public ApiIntegrationTests(MockApiFactory factory)
     {
         _client = factory.CreateClient();
+        var response = _client.PostAsJsonAsync(
+            "/api/auth/login",
+            new LoginRequest("admin", MockApiFactory.DefaultTestPassword)).GetAwaiter().GetResult();
+        response.EnsureSuccessStatusCode();
     }
 
     [Fact]
@@ -124,19 +127,54 @@ public sealed class ApiIntegrationTests : IClassFixture<MockApiFactory>
     }
 }
 
-public sealed class MockApiFactory : WebApplicationFactory<Program>
+public sealed class MockApiFactory : WebApplicationFactory<Program>, IAsyncDisposable
 {
+    public const string DefaultTestPassword = "TestPassword!2026";
+    private readonly string _tempDir;
+    private readonly string _adminPassword;
+    private readonly int _loginRateLimit;
+
+    public MockApiFactory()
+    {
+        _adminPassword = DefaultTestPassword;
+        _loginRateLimit = 30;
+        _tempDir = Path.Combine(Path.GetTempPath(), $"homelab-panel-tests-{Guid.NewGuid():N}");
+    }
+
+    private MockApiFactory(string adminPassword, int loginRateLimit)
+    {
+        _adminPassword = adminPassword;
+        _loginRateLimit = loginRateLimit;
+        _tempDir = Path.Combine(Path.GetTempPath(), $"homelab-panel-tests-{Guid.NewGuid():N}");
+    }
+
+    public static MockApiFactory Create(string adminPassword, int loginRateLimit = 30) =>
+        new(adminPassword, loginRateLimit);
+
     protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder)
     {
+        var dbPath = Path.Combine(_tempDir, "panel.db");
         builder.UseSetting("PANEL_MOCK", "true");
         builder.UseSetting("PANEL_SSE_INTERVAL_SECONDS", "5");
-        builder.ConfigureAppConfiguration((_, config) =>
+        builder.UseSetting("PANEL_DB_PATH", dbPath);
+        builder.UseSetting("PANEL_ADMIN_PASSWORD", _adminPassword);
+        builder.UseSetting("PANEL_LOGIN_RATE_LIMIT", _loginRateLimit.ToString());
+        builder.UseSetting("PANEL_COOKIE_SECURE", "false");
+    }
+
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync();
+        try
         {
-            config.AddInMemoryCollection(new Dictionary<string, string?>
+            if (Directory.Exists(_tempDir))
             {
-                ["PANEL_MOCK"] = "true",
-                ["PANEL_SSE_INTERVAL_SECONDS"] = "5",
-            });
-        });
+                Directory.Delete(_tempDir, recursive: true);
+            }
+        }
+        catch (IOException)
+        {
+            // Arquivo temporário pode estar sendo liberado pelo SO no shutdown.
+        }
     }
 }
