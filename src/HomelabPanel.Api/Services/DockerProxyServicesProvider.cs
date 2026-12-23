@@ -140,6 +140,50 @@ public sealed class DockerProxyServicesProvider : IDockerServicesProvider
             TimestampUtc: DateTimeOffset.UtcNow);
     }
 
+    public async Task<ServiceStatusDto> ExecuteActionAsync(
+        ServiceDefinition service,
+        ServiceAction action,
+        CancellationToken cancellationToken)
+    {
+        if (!AllowedServicesCatalog.TryGet(service.Name, out _))
+        {
+            throw new ArgumentException("Serviço fora da lista permitida.", nameof(service));
+        }
+
+        var knownContainers = await FetchKnownContainersAsync(cancellationToken);
+        if (!knownContainers.TryGetValue(service.Name, out var container))
+        {
+            throw new DockerProxyException($"O container '{service.Name}' não foi encontrado no Docker.");
+        }
+
+        var escapedId = Uri.EscapeDataString(container.Id);
+        var (actionPath, actionLabel) = action switch
+        {
+            ServiceAction.Start => ($"containers/{escapedId}/start", "iniciar"),
+            ServiceAction.Stop => ($"containers/{escapedId}/stop?t=10", "parar"),
+            ServiceAction.Restart => ($"containers/{escapedId}/restart?t=10", "reiniciar"),
+            _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Ação não permitida."),
+        };
+
+        using var response = await SendPostAsync(actionPath, cancellationToken);
+        if (response.StatusCode != HttpStatusCode.NoContent &&
+            response.StatusCode != HttpStatusCode.NotModified &&
+            !response.IsSuccessStatusCode)
+        {
+            throw new DockerProxyException(
+                $"Falha ao {actionLabel} '{service.Name}' no proxy Docker (HTTP {(int)response.StatusCode}).");
+        }
+
+        var services = await ListServicesAsync(cancellationToken);
+        var updated = services.FirstOrDefault(s => s.Name == service.Name);
+        if (updated is not null)
+        {
+            return updated;
+        }
+
+        throw new DockerProxyException($"O container '{service.Name}' não está disponível após {actionLabel}.");
+    }
+
     private async Task<Dictionary<string, DockerContainerSummary>> FetchKnownContainersAsync(
         CancellationToken cancellationToken)
     {
@@ -283,6 +327,22 @@ public sealed class DockerProxyServicesProvider : IDockerServicesProvider
         catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
             throw new DockerProxyException("Tempo esgotado ao consultar o docker-socket-proxy.", ex);
+        }
+    }
+
+    private async Task<HttpResponseMessage> SendPostAsync(string relativePath, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _httpClient.PostAsync(relativePath, content: null, cancellationToken);
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new DockerProxyException("Não foi possível conectar ao docker-socket-proxy.", ex);
+        }
+        catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new DockerProxyException("Tempo esgotado ao executar ação no docker-socket-proxy.", ex);
         }
     }
 

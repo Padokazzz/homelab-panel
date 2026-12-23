@@ -123,7 +123,22 @@ public sealed class MockDockerServicesProvider : IDockerServicesProvider
         ],
     };
 
+    private readonly Lock _stateLock = new();
+    private readonly Dictionary<string, MockRuntimeState> _states = Baselines.ToDictionary(
+        kvp => kvp.Key,
+        kvp => new MockRuntimeState(
+            kvp.Value.Running,
+            DateTimeOffset.UtcNow - kvp.Value.Uptime,
+            kvp.Value.Status),
+        StringComparer.Ordinal);
     private int _tick;
+
+    private sealed class MockRuntimeState(bool running, DateTimeOffset? startedAtUtc, string status)
+    {
+        public bool Running { get; set; } = running;
+        public DateTimeOffset? StartedAtUtc { get; set; } = startedAtUtc;
+        public string Status { get; set; } = status;
+    }
 
     public Task<IReadOnlyList<ServiceStatusDto>> ListServicesAsync(CancellationToken cancellationToken)
     {
@@ -131,36 +146,114 @@ public sealed class MockDockerServicesProvider : IDockerServicesProvider
         var now = DateTimeOffset.UtcNow;
 
         var results = new List<ServiceStatusDto>(AllowedServicesCatalog.All.Count);
-        for (var i = 0; i < AllowedServicesCatalog.All.Count; i++)
+        lock (_stateLock)
         {
-            var service = AllowedServicesCatalog.All[i];
-            var baseline = Baselines[service.Name];
-
-            var cpuJitter = Math.Sin((tick + i) * 0.8) * 0.4;
-            var cpu = Math.Round(Math.Max(0.1, baseline.CpuPercent + cpuJitter), 1);
-
-            var memFactor = 1.0 + Math.Cos((tick + i) * 0.5) * 0.025;
-            var memUsage = Math.Min(baseline.MemoryLimitBytes, (long)(baseline.MemoryUsageBytes * memFactor));
-            var memPercent = Math.Round(memUsage * 100.0 / baseline.MemoryLimitBytes, 1);
-
-            var startedAt = now - baseline.Uptime;
-
-            results.Add(new ServiceStatusDto(
-                Name: service.Name,
-                DisplayName: service.DisplayName,
-                InternalUrl: service.InternalUrl,
-                State: baseline.State,
-                Status: baseline.Status,
-                Running: baseline.Running,
-                CpuPercent: cpu,
-                MemoryUsageBytes: memUsage,
-                MemoryLimitBytes: baseline.MemoryLimitBytes,
-                MemoryPercent: memPercent,
-                UptimeSeconds: (long)baseline.Uptime.TotalSeconds,
-                StartedAtUtc: startedAt));
+            for (var i = 0; i < AllowedServicesCatalog.All.Count; i++)
+            {
+                var service = AllowedServicesCatalog.All[i];
+                results.Add(BuildStatus(service, _states[service.Name], Baselines[service.Name], tick, i, now));
+            }
         }
 
         return Task.FromResult<IReadOnlyList<ServiceStatusDto>>(results);
+    }
+
+    public Task<ServiceStatusDto> ExecuteActionAsync(
+        ServiceDefinition service,
+        ServiceAction action,
+        CancellationToken cancellationToken)
+    {
+        if (!AllowedServicesCatalog.TryGet(service.Name, out _))
+        {
+            throw new ArgumentException("Serviço fora da lista permitida.", nameof(service));
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var tick = Volatile.Read(ref _tick);
+        var index = AllowedServicesCatalog.All
+            .Select((item, idx) => (item.Name, idx))
+            .First(x => x.Name == service.Name).idx;
+
+        lock (_stateLock)
+        {
+            var state = _states[service.Name];
+            switch (action)
+            {
+                case ServiceAction.Start:
+                    if (!state.Running)
+                    {
+                        state.Running = true;
+                        state.StartedAtUtc = now;
+                        state.Status = "Up just now";
+                    }
+                    break;
+                case ServiceAction.Stop:
+                    state.Running = false;
+                    state.StartedAtUtc = null;
+                    state.Status = "Exited (0) just now";
+                    break;
+                case ServiceAction.Restart:
+                    state.Running = true;
+                    state.StartedAtUtc = now;
+                    state.Status = "Up just now";
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(action), action, "Ação não permitida.");
+            }
+
+            var dto = BuildStatus(service, state, Baselines[service.Name], tick, index, now);
+            return Task.FromResult(dto);
+        }
+    }
+
+    private static ServiceStatusDto BuildStatus(
+        ServiceDefinition service,
+        MockRuntimeState state,
+        MockBaseline baseline,
+        int tick,
+        int index,
+        DateTimeOffset now)
+    {
+        if (!state.Running)
+        {
+            return new ServiceStatusDto(
+                Name: service.Name,
+                DisplayName: service.DisplayName,
+                InternalUrl: service.InternalUrl,
+                State: "exited",
+                Status: state.Status,
+                Running: false,
+                CpuPercent: 0,
+                MemoryUsageBytes: 0,
+                MemoryLimitBytes: baseline.MemoryLimitBytes,
+                MemoryPercent: 0,
+                UptimeSeconds: null,
+                StartedAtUtc: null);
+        }
+
+        var cpuJitter = Math.Sin((tick + index) * 0.8) * 0.4;
+        var cpu = Math.Round(Math.Max(0.1, baseline.CpuPercent + cpuJitter), 1);
+
+        var memFactor = 1.0 + Math.Cos((tick + index) * 0.5) * 0.025;
+        var memUsage = Math.Min(baseline.MemoryLimitBytes, (long)(baseline.MemoryUsageBytes * memFactor));
+        var memPercent = Math.Round(memUsage * 100.0 / baseline.MemoryLimitBytes, 1);
+
+        var startedAt = state.StartedAtUtc ?? now;
+        var uptimeSeconds = Math.Max(0, (long)(now - startedAt).TotalSeconds);
+
+        return new ServiceStatusDto(
+            Name: service.Name,
+            DisplayName: service.DisplayName,
+            InternalUrl: service.InternalUrl,
+            State: "running",
+            Status: state.Status,
+            Running: true,
+            CpuPercent: cpu,
+            MemoryUsageBytes: memUsage,
+            MemoryLimitBytes: baseline.MemoryLimitBytes,
+            MemoryPercent: memPercent,
+            UptimeSeconds: uptimeSeconds,
+            StartedAtUtc: startedAt);
     }
 
     public Task<ServiceLogsResponse> GetLogsAsync(

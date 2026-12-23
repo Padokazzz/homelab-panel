@@ -15,6 +15,11 @@ public interface IDockerServicesProvider
         ServiceDefinition service,
         int tail,
         CancellationToken cancellationToken);
+
+    Task<ServiceStatusDto> ExecuteActionAsync(
+        ServiceDefinition service,
+        ServiceAction action,
+        CancellationToken cancellationToken);
 }
 
 public sealed class DockerProxyException(string message, Exception? innerException = null)
