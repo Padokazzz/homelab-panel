@@ -30,7 +30,11 @@ Dashboards prontos eram pesados demais ou genéricos demais. Então construí o 
 limite de 192 MiB de memória, build fora do notebook e atualização automática a cada merge na `main`.
 A identidade é do Banguela, meu gato preto, que guarda a casa na logo.
 
-![Banner do Homelab Panel](docs/images/banner.svg)
+## Telas
+
+![Visão geral do painel com métricas em tempo real](docs/images/painel-visao-geral.png)
+
+![Serviços gerenciados com consumo de CPU e RAM](docs/images/painel-servicos.png)
 
 ## O que ele faz
 
