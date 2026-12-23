@@ -57,3 +57,17 @@ public sealed record PanelEventSnapshot(
     SystemMetricsSnapshot System,
     IReadOnlyList<ServiceStatusDto> Services,
     DateTimeOffset TimestampUtc);
+
+public enum ServiceAction
+{
+    Start,
+    Stop,
+    Restart,
+}
+
+public sealed record ServiceActionResponse(
+    string Name,
+    string Action,
+    string Message,
+    ServiceStatusDto Service,
+    DateTimeOffset TimestampUtc);

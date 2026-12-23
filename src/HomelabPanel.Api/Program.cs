@@ -304,6 +304,30 @@ protectedApi.MapGet("/services/{name}/logs", async (
     return Results.Ok(logs);
 });
 
+protectedApi.MapPost("/services/{name}/start", (
+    string name,
+    HttpContext context,
+    IDockerServicesProvider docker,
+    PanelDatabase db,
+    CancellationToken cancellationToken) =>
+    HandleServiceActionAsync(name, ServiceAction.Start, "start", "iniciado", context, docker, db, cancellationToken));
+
+protectedApi.MapPost("/services/{name}/stop", (
+    string name,
+    HttpContext context,
+    IDockerServicesProvider docker,
+    PanelDatabase db,
+    CancellationToken cancellationToken) =>
+    HandleServiceActionAsync(name, ServiceAction.Stop, "stop", "parado", context, docker, db, cancellationToken));
+
+protectedApi.MapPost("/services/{name}/restart", (
+    string name,
+    HttpContext context,
+    IDockerServicesProvider docker,
+    PanelDatabase db,
+    CancellationToken cancellationToken) =>
+    HandleServiceActionAsync(name, ServiceAction.Restart, "restart", "reiniciado", context, docker, db, cancellationToken));
+
 protectedApi.MapGet("/events", async (
     HttpContext context,
     ISystemMetricsProvider metrics,
@@ -352,6 +376,70 @@ static async Task WriteMetricsEventAsync(
     var json = JsonSerializer.Serialize(payload, jsonOptions);
     await response.WriteAsync($"event: metrics\ndata: {json}\n\n", cancellationToken);
     await response.Body.FlushAsync(cancellationToken);
+}
+
+static async Task<IResult> HandleServiceActionAsync(
+    string name,
+    ServiceAction action,
+    string actionKey,
+    string pastParticiple,
+    HttpContext context,
+    IDockerServicesProvider docker,
+    PanelDatabase db,
+    CancellationToken cancellationToken)
+{
+    var session = SessionAuth.GetCurrentSession(context)!;
+    var ip = SessionAuth.GetClientIp(context);
+    var auditAction = $"service.{actionKey}";
+
+    if (!AllowedServicesCatalog.TryGet(name, out var service))
+    {
+        await db.AppendAuditAsync(
+            actor: session.Username,
+            action: auditAction,
+            target: name,
+            result: "failure",
+            detail: "Serviço fora da lista permitida.",
+            ipAddress: ip,
+            cancellationToken);
+
+        return Results.NotFound(new { error = "Serviço não encontrado ou não permitido." });
+    }
+
+    try
+    {
+        var updated = await docker.ExecuteActionAsync(service, action, cancellationToken);
+        var message = $"Serviço {service.DisplayName} {pastParticiple} com sucesso.";
+
+        await db.AppendAuditAsync(
+            actor: session.Username,
+            action: auditAction,
+            target: service.Name,
+            result: "success",
+            detail: message,
+            ipAddress: ip,
+            cancellationToken);
+
+        return Results.Ok(new ServiceActionResponse(
+            Name: service.Name,
+            Action: actionKey,
+            Message: message,
+            Service: updated,
+            TimestampUtc: DateTimeOffset.UtcNow));
+    }
+    catch (DockerProxyException ex)
+    {
+        await db.AppendAuditAsync(
+            actor: session.Username,
+            action: auditAction,
+            target: service.Name,
+            result: "failure",
+            detail: ex.Message,
+            ipAddress: ip,
+            cancellationToken);
+
+        return Results.Json(new { error = ex.Message }, statusCode: StatusCodes.Status502BadGateway);
+    }
 }
 
 public partial class Program;
