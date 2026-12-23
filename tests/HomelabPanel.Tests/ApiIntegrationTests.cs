@@ -1,0 +1,142 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using HomelabPanel.Api.Models;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+using Xunit;
+
+namespace HomelabPanel.Tests;
+
+public sealed class ApiIntegrationTests : IClassFixture<MockApiFactory>
+{
+    private readonly HttpClient _client;
+
+    public ApiIntegrationTests(MockApiFactory factory)
+    {
+        _client = factory.CreateClient();
+    }
+
+    [Fact]
+    public async Task Health_RetornaOkEmModoMock()
+    {
+        var response = await _client.GetAsync("/health");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
+        Assert.Equal("ok", doc.RootElement.GetProperty("status").GetString());
+        Assert.Equal("mock", doc.RootElement.GetProperty("mode").GetString());
+    }
+
+    [Fact]
+    public async Task System_RetornaMetricasDoHomelabMock()
+    {
+        var snapshot = await _client.GetFromJsonAsync<SystemMetricsSnapshot>("/api/system");
+
+        Assert.NotNull(snapshot);
+        Assert.Equal("mock", snapshot.Source);
+        Assert.True(snapshot.MemoryTotalBytes > 0);
+        Assert.True(snapshot.SystemDisk.Available);
+        Assert.True(snapshot.ExternalDisk.Available);
+        Assert.InRange(snapshot.CpuPercent, 0, 100);
+    }
+
+    [Fact]
+    public async Task Services_RetornaExatamenteOsSeisServicosPermitidos()
+    {
+        var services = await _client.GetFromJsonAsync<List<ServiceStatusDto>>("/api/services");
+
+        Assert.NotNull(services);
+        Assert.Equal(6, services.Count);
+        Assert.Equal(
+            ["uptime-kuma", "adguardhome", "nginx-proxy-manager", "portainer", "netdata", "samba"],
+            services.Select(s => s.Name).ToArray());
+    }
+
+    [Fact]
+    public async Task Logs_UsaTailPadrao200QuandoOmitido()
+    {
+        var logs = await _client.GetFromJsonAsync<ServiceLogsResponse>("/api/services/uptime-kuma/logs");
+
+        Assert.NotNull(logs);
+        Assert.Equal("uptime-kuma", logs.Name);
+        Assert.Equal(200, logs.Tail);
+        Assert.Equal(200, logs.Lines.Count);
+    }
+
+    [Fact]
+    public async Task Logs_RespeitaTailValido()
+    {
+        var logs = await _client.GetFromJsonAsync<ServiceLogsResponse>("/api/services/adguardhome/logs?tail=15");
+
+        Assert.NotNull(logs);
+        Assert.Equal(15, logs.Tail);
+        Assert.Equal(15, logs.Lines.Count);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-10)]
+    [InlineData(1001)]
+    public async Task Logs_Retorna400ParaTailForaDoLimite(int tail)
+    {
+        var response = await _client.GetAsync($"/api/services/portainer/logs?tail={tail}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("desconhecido")]
+    [InlineData("UPTIME-KUMA")]
+    [InlineData("homelab-panel")]
+    public async Task Logs_Retorna404ParaServicoNaoPermitido(string name)
+    {
+        var response = await _client.GetAsync($"/api/services/{name}/logs");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Events_EmiteStreamSseComEventoMetrics()
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/events");
+        using var response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/event-stream", response.Content.Headers.ContentType?.MediaType);
+
+        await using var stream = await response.Content.ReadAsStreamAsync(cts.Token);
+        using var reader = new StreamReader(stream);
+
+        var eventLine = await reader.ReadLineAsync(cts.Token);
+        var dataLine = await reader.ReadLineAsync(cts.Token);
+
+        Assert.Equal("event: metrics", eventLine);
+        Assert.NotNull(dataLine);
+        Assert.StartsWith("data: ", dataLine, StringComparison.Ordinal);
+
+        var json = dataLine["data: ".Length..];
+        using var doc = JsonDocument.Parse(json);
+        Assert.True(doc.RootElement.TryGetProperty("system", out _));
+        Assert.True(doc.RootElement.TryGetProperty("services", out var servicesProp));
+        Assert.Equal(6, servicesProp.GetArrayLength());
+    }
+}
+
+public sealed class MockApiFactory : WebApplicationFactory<Program>
+{
+    protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder)
+    {
+        builder.UseSetting("PANEL_MOCK", "true");
+        builder.UseSetting("PANEL_SSE_INTERVAL_SECONDS", "5");
+        builder.ConfigureAppConfiguration((_, config) =>
+        {
+            config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["PANEL_MOCK"] = "true",
+                ["PANEL_SSE_INTERVAL_SECONDS"] = "5",
+            });
+        });
+    }
+}
