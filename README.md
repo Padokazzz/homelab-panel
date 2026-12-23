@@ -2,17 +2,22 @@
 
 Painel leve de monitoramento e gerenciamento do homelab (Positivo Smash — Atom x5-Z8350, 1,8 GiB RAM, Debian 13, Docker).
 
-## Estado atual — Etapa 1 (API de leitura)
+## Estado atual — Etapa 2 (Login, sessões e auditoria)
 
 Endpoints disponíveis:
 
-| Método | Rota | Descrição |
-| --- | --- | --- |
-| `GET` | `/health` | Healthcheck da aplicação (`200 OK`) |
-| `GET` | `/api/system` | CPU, memória, disco do sistema, HD externo (`/mnt/homelab`), uptime e rede |
-| `GET` | `/api/services` | Estado, CPU/memória, tempo ligado e link dos 6 containers permitidos |
-| `GET` | `/api/services/{nome}/logs?tail=200` | Logs recentes (`tail` padrão `200`, intervalo permitido `1..1000`) |
-| `GET` | `/api/events` | Stream SSE (`event: metrics`) atualizado a cada 5 segundos |
+| Método | Rota | Autenticação | Descrição |
+| --- | --- | --- | --- |
+| `GET` | `/health` | Pública | Healthcheck da aplicação (`200 OK`) |
+| `POST` | `/api/auth/login` | Pública (rate limit) | Autentica usuário único (`admin`) e emite cookie `HttpOnly` |
+| `POST` | `/api/auth/logout` | Pública | Encerra a sessão atual e remove o cookie |
+| `GET` | `/api/auth/me` | Sessão | Dados da sessão ativa e flag `mustChangePassword` |
+| `POST` | `/api/auth/change-password` | Sessão | Troca a senha e revoga demais sessões |
+| `GET` | `/api/audit?limit=50` | Sessão | Histórico de auditoria (`limit` entre `1` e `200`) |
+| `GET` | `/api/system` | Sessão | CPU, memória, disco do sistema, HD externo (`/mnt/homelab`), uptime e rede |
+| `GET` | `/api/services` | Sessão | Estado, CPU/memória, tempo ligado e link dos 6 containers permitidos |
+| `GET` | `/api/services/{nome}/logs?tail=200` | Sessão | Logs recentes (`tail` padrão `200`, intervalo permitido `1..1000`) |
+| `GET` | `/api/events` | Sessão | Stream SSE (`event: metrics`) atualizado a cada 5 segundos |
 
 Containers permitidos (lista fechada e exata):
 `uptime-kuma`, `adguardhome`, `nginx-proxy-manager`, `portainer`, `netdata`, `samba`.
@@ -21,17 +26,21 @@ Qualquer outro nome retorna `404`.
 ## Rodar localmente (modo mock)
 
 ```bash
-PANEL_MOCK=true dotnet run --project src/HomelabPanel.Api
+PANEL_MOCK=true PANEL_DB_PATH=./data/panel.db PANEL_ADMIN_PASSWORD="sua-senha-de-dev" dotnet run --project src/HomelabPanel.Api
 ```
 
 Por padrão a API sobe em `http://localhost:5080`. Exemplos:
 
 ```bash
 curl -s http://localhost:5080/health
-curl -s http://localhost:5080/api/system
-curl -s http://localhost:5080/api/services
-curl -s "http://localhost:5080/api/services/uptime-kuma/logs?tail=20"
-curl -N http://localhost:5080/api/events
+curl -i -c cookies.txt -X POST http://localhost:5080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"sua-senha-de-dev"}'
+curl -s -b cookies.txt http://localhost:5080/api/system
+curl -s -b cookies.txt http://localhost:5080/api/services
+curl -s -b cookies.txt "http://localhost:5080/api/services/uptime-kuma/logs?tail=20"
+curl -s -b cookies.txt http://localhost:5080/api/audit?limit=10
+curl -N -b cookies.txt http://localhost:5080/api/events
 ```
 
 ## Build e testes
