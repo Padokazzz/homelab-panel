@@ -10,9 +10,8 @@ public sealed class AllowedServicesCatalogTests
     [InlineData("adguardhome", "http://adguard.home.arpa")]
     [InlineData("nginx-proxy-manager", null)]
     [InlineData("portainer", "http://portainer.home.arpa")]
-    [InlineData("netdata", "http://netdata.home.arpa")]
     [InlineData("samba", null)]
-    public void TryGet_AceitaTodosOsSeisServicosPermitidos(string name, string? expectedUrl)
+    public void TryGet_AceitaTodosOsCincoServicosPermitidos(string name, string? expectedUrl)
     {
         var found = AllowedServicesCatalog.TryGet(name, out var definition);
 
@@ -26,6 +25,7 @@ public sealed class AllowedServicesCatalogTests
     [InlineData("   ")]
     [InlineData("redis")]
     [InlineData("homelab-panel")]
+    [InlineData("netdata")]
     [InlineData("UPTIME-KUMA")]
     [InlineData("uptime-kuma ")]
     [InlineData(" uptime-kuma")]

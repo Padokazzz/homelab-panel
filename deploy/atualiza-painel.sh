@@ -2,13 +2,13 @@
 # Roda no homelab por timer: baixa imagem nova do GHCR e reinicia o painel.
 set -euo pipefail
 cd /mnt/homelab/painel
-antes=$(docker compose images -q painel || true)
 docker compose pull painel
-depois=$(docker compose images -q painel || true)
-if [ "$antes" != "$depois" ]; then
+nova=$(docker image inspect ghcr.io/padokazzz/homelab-panel:latest --format "{{.Id}}")
+atual=$(docker inspect homelab-panel --format "{{.Image}}" 2>/dev/null || echo nenhuma)
+if [ "$nova" != "$atual" ]; then
   docker compose up -d painel
   docker image prune -f >/dev/null
-  echo "painel atualizado: $antes -> $depois"
+  echo "painel atualizado"
 else
   echo "sem imagem nova"
 fi

@@ -50,7 +50,7 @@ export function LogsView({ services, selectedService, onSelectService }: LogsVie
 
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-zinc-800/80 bg-[#0d0e12] p-4">
+      <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#0d0e12] p-4">
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label htmlFor="log-service" className="mb-1 block text-[11px] uppercase tracking-wider text-zinc-500">
@@ -60,7 +60,7 @@ export function LogsView({ services, selectedService, onSelectService }: LogsVie
               id="log-service"
               value={selectedService}
               onChange={(e) => onSelectService(e.target.value)}
-              className="rounded-lg border border-zinc-800 bg-[#0a0a0b] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-red-700"
+              className="min-h-11 max-w-full rounded-xl border border-zinc-800 bg-[#0a0a0b] px-3 text-sm text-zinc-100 outline-none focus:border-red-700"
             >
               {services.map((service) => (
                 <option key={service.name} value={service.name}>
@@ -78,7 +78,7 @@ export function LogsView({ services, selectedService, onSelectService }: LogsVie
               id="log-tail"
               value={tail}
               onChange={(e) => setTail(Number(e.target.value))}
-              className="rounded-lg border border-zinc-800 bg-[#0a0a0b] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-red-700"
+              className="min-h-11 rounded-xl border border-zinc-800 bg-[#0a0a0b] px-3 text-sm text-zinc-100 outline-none focus:border-red-700"
             >
               {TAIL_OPTIONS.map((value) => (
                 <option key={value} value={value}>
@@ -96,7 +96,7 @@ export function LogsView({ services, selectedService, onSelectService }: LogsVie
               id="log-stream"
               value={streamFilter}
               onChange={(e) => setStreamFilter(e.target.value as 'all' | 'stdout' | 'stderr')}
-              className="rounded-lg border border-zinc-800 bg-[#0a0a0b] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-red-700"
+              className="min-h-11 rounded-xl border border-zinc-800 bg-[#0a0a0b] px-3 text-sm text-zinc-100 outline-none focus:border-red-700"
             >
               <option value="all">Todos</option>
               <option value="stdout">stdout</option>
@@ -114,7 +114,7 @@ export function LogsView({ services, selectedService, onSelectService }: LogsVie
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar texto…"
-              className="w-48 rounded-lg border border-zinc-800 bg-[#0a0a0b] px-3 py-2 text-sm text-zinc-100 outline-none placeholder:text-zinc-600 focus:border-red-700"
+              className="min-h-11 w-48 max-w-full rounded-xl border border-zinc-800 bg-[#0a0a0b] px-3 text-sm text-zinc-100 outline-none placeholder:text-zinc-600 focus:border-red-700"
             />
           </div>
         </div>
@@ -123,7 +123,8 @@ export function LogsView({ services, selectedService, onSelectService }: LogsVie
           type="button"
           onClick={() => void loadLogs()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-sm font-medium text-zinc-200 transition hover:bg-zinc-900 disabled:opacity-50"
+          aria-label="Atualizar logs"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 text-sm font-medium text-zinc-200 transition hover:bg-zinc-900 active:scale-[0.98] disabled:opacity-50"
         >
           <IconRefresh className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           Atualizar
@@ -137,9 +138,9 @@ export function LogsView({ services, selectedService, onSelectService }: LogsVie
       )}
 
       <div className="overflow-hidden rounded-xl border border-zinc-800/80 bg-[#090a0d]">
-        <div className="flex items-center justify-between border-b border-zinc-800/80 px-4 py-2.5 text-xs text-zinc-500">
-          <span className="font-mono">{selectedService}</span>
-          <span className="tabular-nums">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 px-4 py-2.5 text-xs text-zinc-500">
+          <span className="max-w-[48%] truncate font-mono">{selectedService}</span>
+          <span className="text-right tabular-nums">
             {filteredLines.length} linha(s) exibida(s)
             {logs ? ` · atualizado às ${formatTime(logs.timestampUtc)}` : ''}
           </span>

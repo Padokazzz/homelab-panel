@@ -18,8 +18,8 @@ Você vai desenvolver o **Homelab Panel**, um painel web que eu vou hospedar em 
 ## Serviços que o painel gerencia
 
 Containers Docker já existentes no homelab, por nome exato:
-`uptime-kuma`, `adguardhome`, `nginx-proxy-manager`, `portainer`, `netdata`, `samba`.
-Links internos: `uptime.home.arpa`, `adguard.home.arpa`, `portainer.home.arpa`, `netdata.home.arpa`.
+`uptime-kuma`, `adguardhome`, `nginx-proxy-manager`, `portainer`, `samba`.
+Links internos: `uptime.home.arpa`, `adguard.home.arpa`, `portainer.home.arpa`.
 
 ## MVP, nesta ordem
 
@@ -37,7 +37,7 @@ Links internos: `uptime.home.arpa`, `adguard.home.arpa`, `portainer.home.arpa`, 
 4. **Tela inicial**
    - Visual escuro premium, preto com vermelho/carmesim pontual, simétrico, minimalista, adulto, nada infantil nem colorido demais.
    - Cabeçalho com estado geral, CPU, memória, disco do sistema, HD externo, uptime e rede.
-   - Cards dos seis serviços com estado, consumo, tempo ligado, link e ações abrir/reiniciar/parar/logs.
+   - Cards dos cinco containers permitidos e do próprio painel como serviço do sistema, sem ações Docker para o painel.
    - Alertas recentes, estado do backup diário e histórico de ações.
    - Navegação: Visão geral, Serviços, Logs, Arquivos, Rede, Configurações. Visão geral completa primeiro; as outras podem começar simples.
    - Português do Brasil em toda a interface.
@@ -53,7 +53,7 @@ Links internos: `uptime.home.arpa`, `adguard.home.arpa`, `portainer.home.arpa`, 
 ## Performance
 
 - Limite de memória do container: 192 MiB. Projete para isso.
-- Métricas a cada 5 segundos, sem guardar histórico pesado. Histórico é papel do Netdata.
+- Métricas a cada 5 segundos, mantendo no front-end apenas um histórico em memória limitado a 120 pontos.
 - Sem renderização no servidor, sem bibliotecas pesadas de gráfico se um desenho simples resolver.
 
 ## Entregáveis do repositório

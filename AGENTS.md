@@ -1,4 +1,4 @@
-Painel próprio de controle do homelab de Leonardo: monitorar e gerenciar os serviços de casa (Uptime Kuma, AdGuard Home, Nginx Proxy Manager, Portainer, Samba, Netdata) rodando em Docker num notebook Positivo Smash (Atom x5-Z8350, 1.8 GiB RAM, Debian 13), acessível de qualquer lugar via Tailscale.
+Painel próprio de controle do homelab de Leonardo: monitorar e gerenciar os serviços de casa (Uptime Kuma, AdGuard Home, Nginx Proxy Manager, Portainer e Samba) rodando em Docker num notebook Positivo Smash (Atom x5-Z8350, 1.8 GiB RAM, Debian 13), acessível de qualquer lugar via Tailscale.
 Stack
 Front-end: React + TypeScript
 Back-end: ASP.NET Core (C#)

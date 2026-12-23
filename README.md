@@ -4,7 +4,7 @@ Painel leve de monitoramento e gerenciamento do homelab (Positivo Smash — Atom
 
 ## Estado atual — MVP completo (Etapas 1 a 4)
 
-- **Back-end**: ASP.NET Core minimal API (.NET 10) + SQLite (`Microsoft.Data.Sqlite`) + SSE a cada 5s + lista fechada de 6 containers e 3 ações (`start`, `stop`, `restart`) + auditoria.
+- **Back-end**: ASP.NET Core minimal API (.NET 10) + SQLite (`Microsoft.Data.Sqlite`) + SSE a cada 5s + lista fechada de 5 containers e 3 ações (`start`, `stop`, `restart`) + auditoria.
 - **Front-end**: React + TypeScript + Vite + Tailwind (`web/`), tema escuro preto/carmesim, servido estaticamente pelo próprio back-end em `wwwroot/`.
 
 Endpoints principais:
@@ -18,13 +18,14 @@ Endpoints principais:
 | `POST` | `/api/auth/change-password` | Sessão | Troca a senha e revoga demais sessões |
 | `GET` | `/api/audit?limit=50` | Sessão | Histórico de auditoria (`limit` entre `1` e `200`) |
 | `GET` | `/api/system` | Sessão | CPU, memória, disco do sistema, HD externo (`/mnt/homelab`), uptime e rede |
-| `GET` | `/api/services` | Sessão | Estado, CPU/memória, tempo ligado e link dos 6 containers permitidos |
+| `GET` | `/api/services` | Sessão | Estado, CPU/memória, tempo ligado e link dos 5 containers permitidos |
 | `GET` | `/api/services/{nome}/logs?tail=200` | Sessão | Logs recentes (`tail` padrão `200`, intervalo permitido `1..1000`) |
 | `POST` | `/api/services/{nome}/start\|stop\|restart` | Sessão | Executa ação permitida com registro em auditoria |
 | `GET` | `/api/events` | Sessão | Stream SSE (`event: metrics`) atualizado a cada 5 segundos |
 
 Containers permitidos (lista fechada e exata):
-`uptime-kuma`, `adguardhome`, `nginx-proxy-manager`, `portainer`, `netdata`, `samba`.
+`uptime-kuma`, `adguardhome`, `nginx-proxy-manager`, `portainer`, `samba`.
+O próprio painel aparece na interface como serviço do sistema, mas não faz parte da API de containers nem aceita ações Docker.
 Qualquer outro nome retorna `404`.
 
 ## Rodar localmente (modo mock com front-end)

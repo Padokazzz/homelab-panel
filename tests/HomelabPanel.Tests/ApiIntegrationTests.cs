@@ -45,14 +45,14 @@ public sealed class ApiIntegrationTests : IClassFixture<MockApiFactory>
     }
 
     [Fact]
-    public async Task Services_RetornaExatamenteOsSeisServicosPermitidos()
+    public async Task Services_RetornaExatamenteOsCincoServicosPermitidos()
     {
         var services = await _client.GetFromJsonAsync<List<ServiceStatusDto>>("/api/services");
 
         Assert.NotNull(services);
-        Assert.Equal(6, services.Count);
+        Assert.Equal(5, services.Count);
         Assert.Equal(
-            ["uptime-kuma", "adguardhome", "nginx-proxy-manager", "portainer", "netdata", "samba"],
+            ["uptime-kuma", "adguardhome", "nginx-proxy-manager", "portainer", "samba"],
             services.Select(s => s.Name).ToArray());
     }
 
@@ -92,6 +92,7 @@ public sealed class ApiIntegrationTests : IClassFixture<MockApiFactory>
     [InlineData("desconhecido")]
     [InlineData("UPTIME-KUMA")]
     [InlineData("homelab-panel")]
+    [InlineData("netdata")]
     public async Task Logs_Retorna404ParaServicoNaoPermitido(string name)
     {
         var response = await _client.GetAsync($"/api/services/{name}/logs");
@@ -123,7 +124,7 @@ public sealed class ApiIntegrationTests : IClassFixture<MockApiFactory>
         using var doc = JsonDocument.Parse(json);
         Assert.True(doc.RootElement.TryGetProperty("system", out _));
         Assert.True(doc.RootElement.TryGetProperty("services", out var servicesProp));
-        Assert.Equal(6, servicesProp.GetArrayLength());
+        Assert.Equal(5, servicesProp.GetArrayLength());
     }
 }
 
