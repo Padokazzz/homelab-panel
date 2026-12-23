@@ -17,9 +17,10 @@ obj/
 *.cache
 TestResults/
 
-# Node / Front-end (futuro web/)
+# Node / Front-end
 node_modules/
 web/dist/
+src/HomelabPanel.Api/wwwroot/
 npm-debug.log*
 
 # Sistema / IDE

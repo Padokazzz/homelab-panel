@@ -17,8 +17,19 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
-      - name: Testes
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+      - name: Testes back-end
         run: dotnet test --configuration Release
+      - name: Build e testes front-end
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+          npm test
 
   build-push:
     if: github.event_name == 'push'
