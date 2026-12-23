@@ -118,3 +118,34 @@ export const IconPlay = (p: IconProps) => (
     <polygon points="6 3 20 12 6 21 6 3" />
   </svg>
 );
+
+export const IconPulse = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M3 12h4l2.5-6 5 12 2.5-6h4" />
+  </svg>
+);
+
+export const IconProxy = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M4 7h15l-3-3" />
+    <path d="m19 7-3 3" />
+    <path d="M20 17H5l3 3" />
+    <path d="m5 17 3-3" />
+  </svg>
+);
+
+export const IconContainer = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M4 8h16v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+    <path d="M8 8V5h3v3m2 0V5h3v3M4 12h16" />
+    <path d="M2 14c.5 2 1.5 3 3 3" />
+  </svg>
+);
+
+export const IconChart = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M3 19V5" />
+    <path d="M3 19h18" />
+    <path d="m6 15 4-4 3 2 5-6 3 2" />
+  </svg>
+);

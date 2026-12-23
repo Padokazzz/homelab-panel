@@ -76,7 +76,7 @@ export function SettingsView({ user, sourceMode, onUserUpdated, onLogout }: Sett
               autoComplete="current-password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              className="w-full rounded-lg border border-zinc-800 bg-[#070709] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-red-700"
+              className="w-full rounded-lg border border-zinc-800 bg-[#0a0a0b] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-red-700"
             />
           </div>
 
@@ -92,7 +92,7 @@ export function SettingsView({ user, sourceMode, onUserUpdated, onLogout }: Sett
               autoComplete="new-password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full rounded-lg border border-zinc-800 bg-[#070709] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-red-700"
+              className="w-full rounded-lg border border-zinc-800 bg-[#0a0a0b] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-red-700"
             />
           </div>
 
@@ -108,7 +108,7 @@ export function SettingsView({ user, sourceMode, onUserUpdated, onLogout }: Sett
               autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full rounded-lg border border-zinc-800 bg-[#070709] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-red-700"
+              className="w-full rounded-lg border border-zinc-800 bg-[#0a0a0b] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-red-700"
             />
           </div>
 

@@ -60,7 +60,7 @@ export function LogsView({ services, selectedService, onSelectService }: LogsVie
               id="log-service"
               value={selectedService}
               onChange={(e) => onSelectService(e.target.value)}
-              className="rounded-lg border border-zinc-800 bg-[#070709] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-red-700"
+              className="rounded-lg border border-zinc-800 bg-[#0a0a0b] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-red-700"
             >
               {services.map((service) => (
                 <option key={service.name} value={service.name}>
@@ -78,7 +78,7 @@ export function LogsView({ services, selectedService, onSelectService }: LogsVie
               id="log-tail"
               value={tail}
               onChange={(e) => setTail(Number(e.target.value))}
-              className="rounded-lg border border-zinc-800 bg-[#070709] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-red-700"
+              className="rounded-lg border border-zinc-800 bg-[#0a0a0b] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-red-700"
             >
               {TAIL_OPTIONS.map((value) => (
                 <option key={value} value={value}>
@@ -96,7 +96,7 @@ export function LogsView({ services, selectedService, onSelectService }: LogsVie
               id="log-stream"
               value={streamFilter}
               onChange={(e) => setStreamFilter(e.target.value as 'all' | 'stdout' | 'stderr')}
-              className="rounded-lg border border-zinc-800 bg-[#070709] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-red-700"
+              className="rounded-lg border border-zinc-800 bg-[#0a0a0b] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-red-700"
             >
               <option value="all">Todos</option>
               <option value="stdout">stdout</option>
@@ -114,7 +114,7 @@ export function LogsView({ services, selectedService, onSelectService }: LogsVie
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar texto…"
-              className="w-48 rounded-lg border border-zinc-800 bg-[#070709] px-3 py-2 text-sm text-zinc-100 outline-none placeholder:text-zinc-600 focus:border-red-700"
+              className="w-48 rounded-lg border border-zinc-800 bg-[#0a0a0b] px-3 py-2 text-sm text-zinc-100 outline-none placeholder:text-zinc-600 focus:border-red-700"
             />
           </div>
         </div>

@@ -4,6 +4,7 @@ import {
   formatBytes,
   formatPercent,
   formatUptime,
+  getLoadLevel,
   translateAuditAction,
 } from './format';
 import type { ServiceStatusDto, SystemMetricsSnapshot } from '../types';
@@ -51,6 +52,13 @@ describe('format helpers', () => {
     expect(formatUptime(3_720)).toBe('1h 2m');
     expect(formatUptime(42)).toBe('42s');
     expect(formatUptime(null)).toBe('—');
+  });
+
+  it('classifica níveis de carga nos limites de CPU definidos', () => {
+    expect(getLoadLevel(69.9)).toBe('normal');
+    expect(getLoadLevel(70)).toBe('warning');
+    expect(getLoadLevel(90)).toBe('warning');
+    expect(getLoadLevel(90.1)).toBe('critical');
   });
 
   it('traduz ações de auditoria', () => {
