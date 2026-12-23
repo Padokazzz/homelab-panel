@@ -2,9 +2,12 @@
 
 Painel leve de monitoramento e gerenciamento do homelab (Positivo Smash — Atom x5-Z8350, 1,8 GiB RAM, Debian 13, Docker).
 
-## Estado atual — Etapa 2 (Login, sessões e auditoria)
+## Estado atual — MVP completo (Etapas 1 a 4)
 
-Endpoints disponíveis:
+- **Back-end**: ASP.NET Core minimal API (.NET 10) + SQLite (`Microsoft.Data.Sqlite`) + SSE a cada 5s + lista fechada de 6 containers e 3 ações (`start`, `stop`, `restart`) + auditoria.
+- **Front-end**: React + TypeScript + Vite + Tailwind (`web/`), tema escuro preto/carmesim, servido estaticamente pelo próprio back-end em `wwwroot/`.
+
+Endpoints principais:
 
 | Método | Rota | Autenticação | Descrição |
 | --- | --- | --- | --- |
@@ -17,37 +20,47 @@ Endpoints disponíveis:
 | `GET` | `/api/system` | Sessão | CPU, memória, disco do sistema, HD externo (`/mnt/homelab`), uptime e rede |
 | `GET` | `/api/services` | Sessão | Estado, CPU/memória, tempo ligado e link dos 6 containers permitidos |
 | `GET` | `/api/services/{nome}/logs?tail=200` | Sessão | Logs recentes (`tail` padrão `200`, intervalo permitido `1..1000`) |
+| `POST` | `/api/services/{nome}/start\|stop\|restart` | Sessão | Executa ação permitida com registro em auditoria |
 | `GET` | `/api/events` | Sessão | Stream SSE (`event: metrics`) atualizado a cada 5 segundos |
 
 Containers permitidos (lista fechada e exata):
 `uptime-kuma`, `adguardhome`, `nginx-proxy-manager`, `portainer`, `netdata`, `samba`.
 Qualquer outro nome retorna `404`.
 
-## Rodar localmente (modo mock)
+## Rodar localmente (modo mock com front-end)
+
+### Opção 1 — Tudo em um processo (igual produção)
+
+```bash
+cd web && npm ci && npm run build && cd ..
+rm -rf src/HomelabPanel.Api/wwwroot && cp -R web/dist src/HomelabPanel.Api/wwwroot
+PANEL_MOCK=true PANEL_DB_PATH=./data/panel.db PANEL_ADMIN_PASSWORD="sua-senha-de-dev" dotnet run --project src/HomelabPanel.Api
+```
+
+Abra `http://localhost:5080`, usuário `admin`, senha definida em `PANEL_ADMIN_PASSWORD`.
+
+### Opção 2 — Desenvolvimento com hot reload
+
+Terminal 1 (API):
 
 ```bash
 PANEL_MOCK=true PANEL_DB_PATH=./data/panel.db PANEL_ADMIN_PASSWORD="sua-senha-de-dev" dotnet run --project src/HomelabPanel.Api
 ```
 
-Por padrão a API sobe em `http://localhost:5080`. Exemplos:
+Terminal 2 (Vite com proxy `/api` e `/health`):
 
 ```bash
-curl -s http://localhost:5080/health
-curl -i -c cookies.txt -X POST http://localhost:5080/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"sua-senha-de-dev"}'
-curl -s -b cookies.txt http://localhost:5080/api/system
-curl -s -b cookies.txt http://localhost:5080/api/services
-curl -s -b cookies.txt "http://localhost:5080/api/services/uptime-kuma/logs?tail=20"
-curl -s -b cookies.txt http://localhost:5080/api/audit?limit=10
-curl -N -b cookies.txt http://localhost:5080/api/events
+cd web && npm run dev
 ```
+
+Abra `http://localhost:5173`.
 
 ## Build e testes
 
 ```bash
 dotnet build
 dotnet test
+cd web && npm run build && npm test
 ```
 
 ## Container Docker e healthcheck

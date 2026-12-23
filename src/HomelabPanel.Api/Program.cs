@@ -88,6 +88,8 @@ app.Use(async (context, next) =>
 });
 
 app.UseRateLimiter();
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 app.MapGet("/health", (PanelOptions panelOptions) => Results.Ok(new
 {
@@ -353,6 +355,29 @@ protectedApi.MapGet("/events", async (
     {
         // Cliente encerrou a conexão SSE normalmente.
     }
+});
+
+app.MapFallback(async context =>
+{
+    var path = context.Request.Path.Value ?? string.Empty;
+    if (path.StartsWith("/api/", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(path, "/api", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(path, "/health", StringComparison.OrdinalIgnoreCase))
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        await context.Response.WriteAsJsonAsync(new { error = "Recurso não encontrado." });
+        return;
+    }
+
+    var indexPath = Path.Combine(app.Environment.WebRootPath ?? string.Empty, "index.html");
+    if (!File.Exists(indexPath))
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+
+    context.Response.ContentType = "text/html; charset=utf-8";
+    await context.Response.SendFileAsync(indexPath);
 });
 
 app.Run();
