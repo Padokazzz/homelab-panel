@@ -1,0 +1,14 @@
+.git
+.github
+**/bin
+**/obj
+**/node_modules
+.env
+.env.*
+deploy
+tests
+*.md
+*.db
+*.db-wal
+*.db-shm
+TestResults

@@ -1,0 +1,28 @@
+# Segredos e variáveis locais
+.env
+.env.*
+!.env.example
+
+# Banco SQLite
+*.db
+*.db-wal
+*.db-shm
+data/
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.cache
+TestResults/
+
+# Node / Front-end (futuro web/)
+node_modules/
+web/dist/
+npm-debug.log*
+
+# Sistema / IDE
+.DS_Store
+.vscode/
+.idea/
