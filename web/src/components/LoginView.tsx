@@ -52,7 +52,7 @@ export function LoginView({ onSuccess }: LoginViewProps) {
               required
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="w-full rounded-lg border border-zinc-800 bg-[#0a0a0b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-red-700"
+              className="min-h-11 w-full rounded-xl border border-zinc-800 bg-[#0a0a0b] px-3.5 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-red-700"
             />
           </div>
 
@@ -69,7 +69,7 @@ export function LoginView({ onSuccess }: LoginViewProps) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full rounded-lg border border-zinc-800 bg-[#0a0a0b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-red-700"
+              className="min-h-11 w-full rounded-xl border border-zinc-800 bg-[#0a0a0b] px-3.5 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-red-700"
             />
           </div>
 
@@ -82,7 +82,7 @@ export function LoginView({ onSuccess }: LoginViewProps) {
           <button
             type="submit"
             disabled={submitting}
-            className="mt-2 w-full rounded-lg bg-red-700 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-red-600 disabled:opacity-60"
+            className="mt-2 min-h-11 w-full rounded-xl bg-red-700 px-4 text-sm font-medium text-white transition hover:bg-red-600 active:scale-[0.99] disabled:opacity-60"
           >
             {submitting ? 'Entrando…' : 'Entrar'}
           </button>

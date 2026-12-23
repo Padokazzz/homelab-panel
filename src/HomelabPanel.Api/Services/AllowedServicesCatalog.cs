@@ -17,7 +17,6 @@ public static class AllowedServicesCatalog
         new("adguardhome", "AdGuard Home", "http://adguard.home.arpa"),
         new("nginx-proxy-manager", "Nginx Proxy Manager", null),
         new("portainer", "Portainer", "http://portainer.home.arpa"),
-        new("netdata", "Netdata", "http://netdata.home.arpa"),
         new("samba", "Samba", null),
     ];
 

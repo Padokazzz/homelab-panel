@@ -123,7 +123,7 @@ public sealed class DockerProxyParsingTests
 
         var services = await provider.ListServicesAsync(CancellationToken.None);
 
-        Assert.Equal(6, services.Count);
+        Assert.Equal(5, services.Count);
         Assert.DoesNotContain(services, s => s.Name == "banco-secreto");
         Assert.DoesNotContain(requestedPaths, p => p.Contains("id-secreto", StringComparison.Ordinal));
         Assert.Contains(services, s => s.Name == "uptime-kuma" && s.Running);

@@ -76,7 +76,6 @@ public sealed class MockDockerServicesProvider : IDockerServicesProvider
         ["adguardhome"] = new(1.4, 96_468_992, 268_435_456, TimeSpan.FromDays(12).Add(TimeSpan.FromHours(4)), "running", "Up 12 days", true),
         ["nginx-proxy-manager"] = new(1.8, 178_257_920, 335_544_320, TimeSpan.FromDays(12).Add(TimeSpan.FromHours(4)), "running", "Up 12 days", true),
         ["portainer"] = new(0.6, 52_428_800, 134_217_728, TimeSpan.FromDays(12).Add(TimeSpan.FromHours(4)), "running", "Up 12 days", true),
-        ["netdata"] = new(6.8, 162_529_280, 268_435_456, TimeSpan.FromDays(9).Add(TimeSpan.FromHours(11)), "running", "Up 9 days (healthy)", true),
         ["samba"] = new(0.3, 29_360_128, 134_217_728, TimeSpan.FromDays(12).Add(TimeSpan.FromHours(4)), "running", "Up 12 days", true),
     };
 
@@ -87,7 +86,6 @@ public sealed class MockDockerServicesProvider : IDockerServicesProvider
             "[MONITOR] AdGuard Home responded 200 OK in 11ms",
             "[MONITOR] Nginx Proxy Manager responded 200 OK in 18ms",
             "[MONITOR] Portainer responded 200 OK in 24ms",
-            "[MONITOR] Netdata responded 200 OK in 15ms",
         ],
         ["adguardhome"] =
         [
@@ -108,12 +106,6 @@ public sealed class MockDockerServicesProvider : IDockerServicesProvider
             "level=info msg=\"Portainer CE listening on :9000\"",
             "level=info msg=\"Docker endpoint local healthy\"",
             "level=info msg=\"Snapshot completed in 42ms\"",
-        ],
-        ["netdata"] =
-        [
-            "netdata INFO : Collecting system metrics (update every 2s)",
-            "netdata INFO : Memory usage within configured tier limit",
-            "netdata INFO : Health check 'ram_available' status CLEAR",
         ],
         ["samba"] =
         [

@@ -24,6 +24,7 @@ public sealed class ServiceActionsTests
     [InlineData("desconhecido", "restart")]
     [InlineData("UPTIME-KUMA", "stop")]
     [InlineData("homelab-panel", "stop")]
+    [InlineData("netdata", "stop")]
     [InlineData("uptime-kuma", "exec")]
     [InlineData("uptime-kuma", "delete")]
     public async Task Acoes_Retornam404ParaServicoOuAcaoForaDaLista(string name, string action)
